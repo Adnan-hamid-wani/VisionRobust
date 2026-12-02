@@ -13,6 +13,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from prepare_web import prepare_web
 from visionrobust.gradcam import gradcam
 from visionrobust.model import CLASSES, MEAN, STD, load_model, preprocess
 
@@ -59,12 +60,11 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("dist"))
     parser.add_argument("--ort-assets", type=Path, required=True, help="Extracted onnxruntime-web npm package")
+    parser.add_argument("--site-url", help="Production base URL for canonical and social-sharing tags")
     args = parser.parse_args()
     torch.set_num_threads(2)
     source = Path(__file__).resolve().parent
-    args.out.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "style.css", "app.js", "corruptions.js"):
-        shutil.copyfile(source / "web" / name, args.out / name)
+    prepare_web(args.out, args.site_url)
     for name in ("ort.wasm.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
         shutil.copyfile(args.ort_assets / "dist" / name, args.out / name)
     shutil.copyfile(args.ort_assets / "LICENSE", args.out / "ONNX-Runtime-LICENSE.txt")
@@ -75,7 +75,7 @@ def main():
                  "per_class.json", "paired_deltas.csv", "cpu_latency.csv", "cpu_latency.json",
                  "failure_examples.json", "confusion_matrices.json"):
         shutil.copyfile(args.run / name, data / name)
-    for name in ("experimental-report.md", "methodology.md", "deployment.md", "model-card.md"):
+    for name in ("experimental-report.md", "methodology.md", "model-card.md"):
         shutil.copyfile(source / "docs" / name, data / name)
     shutil.copyfile(source / "VisionRobust_Colab.ipynb", data / "VisionRobust_Colab.ipynb")
     shutil.copytree(args.run / "examples", data / "examples", dirs_exist_ok=True)

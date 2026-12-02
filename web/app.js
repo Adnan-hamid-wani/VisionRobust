@@ -4,7 +4,7 @@ const main = document.querySelector('#main');
 const nav = [...document.querySelectorAll('.nav a')];
 const variants = ['baseline', 'augmented'];
 const pretty = {baseline: 'Baseline', augmented: 'Augmented'};
-const tones = {baseline: '#83a7ff', augmented: '#73e7b8'};
+const tones = {baseline: '#586878', augmented: '#274d78'};
 const pageTitles = {
   overview: 'Overview', vision: 'Interactive Vision Lab', benchmark: 'Robustness Benchmark',
   explain: 'Explainability Lab', failures: 'Failure Analysis', report: 'Research Report',
@@ -21,8 +21,7 @@ const option = (value, text) => '<option value="' + escape(value) + '">' + escap
 const field = (id, name, options) => '<div class="field"><label for="' + id + '">' + name +
   '</label><select id="' + id + '">' + options + '</select></div>';
 const download = (path, text) => '<a class="btn" href="' + path + '" download>' + text + '</a>';
-const link = (href, text, primary = false) => '<a class="btn' + (primary ? ' primary' : '') +
-  '" href="' + href + '">' + text + '</a>';
+const link = (href, text) => '<a class="btn" href="' + href + '">' + text + '</a>';
 const pageTitle = (text, description) => '<h1>' + text + '</h1><p class="lede">' + description + '</p>';
 const files = new Map();
 const sessions = new Map();
@@ -36,45 +35,71 @@ function json(name) {
   return files.get(name);
 }
 
-function summaryCards() {
+function summaryTable() {
   const [base, aug] = experiment.aggregate;
-  const metric = (label, value, trend = '') => '<div class="metric"><span>' + label +
-    '</span><strong>' + value + '</strong><small>' + trend + '</small></div>';
-  return '<div class="metrics">' +
-    metric('Baseline clean accuracy', percent(base.clean_accuracy)) +
-    metric('Augmented clean accuracy', percent(aug.clean_accuracy), pp(experiment.comparison.clean_accuracy_delta_pp) + ' vs baseline') +
-    metric('Baseline mean corruption accuracy', percent(base.mean_corruption_accuracy)) +
-    metric('Augmented mean corruption accuracy', percent(aug.mean_corruption_accuracy), pp(experiment.comparison.mean_corruption_accuracy_delta_pp) + ' vs baseline') +
-    '</div>';
+  return table(['Model', 'Clean accuracy', 'Mean corruption accuracy'], [
+    ...[base, aug].map(row => [pretty[row.variant], percent(row.clean_accuracy),
+      percent(row.mean_corruption_accuracy)]),
+    ['Difference', pp(experiment.comparison.clean_accuracy_delta_pp),
+      pp(experiment.comparison.mean_corruption_accuracy_delta_pp)],
+  ], 'summary-table');
 }
 
 function table(headers, rows, extraClass = '') {
-  return '<div class="table-wrap"><table class="' + extraClass + '"><thead><tr>' +
-    headers.map(title => '<th scope="col">' + escape(title) + '</th>').join('') +
-    '</tr></thead><tbody>' + rows.map(cells => '<tr>' + cells.map(cell =>
-      '<td>' + escape(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  const numericValue = /^[-+−]?[0-9][0-9,.]*(?:%| pp)?$/;
+  const numericColumns = headers.map((_, i) =>
+    rows.some(row => typeof row[i] === 'number' || numericValue.test(row[i])));
+  const cellClass = i => numericColumns[i] ? ' class="numeric"' : '';
+  return '<div class="table-wrap" tabindex="0"><table class="' + extraClass + '"><thead><tr>' +
+    headers.map((title, i) => '<th scope="col"' + cellClass(i) + '>' + escape(title) + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(cells => '<tr>' + cells.map((cell, i) =>
+      '<td' + cellClass(i) + '>' + escape(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 
-function overview() {
-  const images = samples.filter((_, i) => i % 3 === 0).slice(0, 6);
-  main.innerHTML = '<section class="hero"><div><p class="eyebrow">CIFAR-10 RESEARCH WORKBENCH</p>' +
-    '<h1>What changes when the image degrades?</h1><p class="lede">Compare how two matched ResNet-18 ' +
-    'classifiers respond to visual degradation. Run both trained models and inspect the image regions ' +
-    'that influence their predictions.</p><div class="actions">' +
-    link('#vision', 'Open the Vision Lab', true) + link('#benchmark', 'View the benchmark') +
-    '</div></div><div class="hero-visual">' + images.map(sample => '<figure><img src="' +
-      samplePath(sample.test_id) + '" alt="CIFAR-10 ' + escape(sample.truth) + ' sample"><figcaption>' +
-      escape(sample.truth) + '</figcaption></figure>').join('') + '</div></section>' +
-    '<section class="section"><h2>Paired benchmark</h2>' + summaryCards() +
-    '<p class="muted">' + comma(experiment.test_samples) + ' official test images per condition · ' +
-    experiment.conditions + ' conditions · ' + experiment.config.seeds.length + ' training seeds</p></section>' +
-    '<section class="section"><h2>Experimental design</h2><div class="grid-3">' +
-    '<article class="panel"><h3>Train a matched pair</h3><p>Train the baseline and augmented models ' +
-    'using the same data split, initialization and budget for each seed.</p></article>' +
-    '<article class="panel"><h3>Evaluate shared views</h3><p>Measure how accuracy changes across ' +
-    'seven corruptions, five severities and a clean reference condition.</p></article>' +
-    '<article class="panel"><h3>Inspect model behavior</h3><p>Review real failure cases and compare ' +
-    'class predictions and Grad-CAM overlays for clean and corrupted images.</p></article></div></section>';
+function legend() {
+  return '<div class="legend"><span class="baseline">Baseline</span>' +
+    '<span class="augmented">Augmented</span></div>';
+}
+
+async function overview() {
+  const token = {};
+  main.chartToken = token;
+  const config = experiment.config;
+  const spec = (label, value) => '<div><dt>' + label + '</dt><dd class="numeric">' +
+    escape(value) + '</dd></div>';
+  main.innerHTML = '<div class="project-heading">' +
+    '<h1>Robustness and Interpretability in Image Classification</h1>' +
+    '<p class="byline">Adnan Hamid Wani</p></div>' +
+    '<div class="overview-grid"><section class="abstract"><h2>Abstract</h2>' +
+    '<p>How much accuracy does a classifier lose when its input degrades, and how much can ' +
+    'targeted training augmentation recover? This study compares matched ResNet-18 models on ' +
+    'CIFAR-10 across seven corruption types and five severity levels.</p>' +
+    '<p>The workbench pairs the held-out benchmark with browser-based inference and Grad-CAM for ' +
+    'examining clean and degraded predictions.</p><div class="project-links">' +
+    '<a href="#vision">Run image inference</a><a href="#report">Read the research report</a>' +
+    '</div></section><aside class="experiment-spec"><h2>Experimental setup</h2><dl>' +
+    spec('Dataset', 'CIFAR-10') + spec('Architecture', 'ResNet-18 · width ' + config.width) +
+    spec('Held-out images per condition', comma(experiment.test_samples)) +
+    spec('Evaluation conditions', experiment.conditions) +
+    spec('Paired training seeds', config.seeds.join(', ')) +
+    '</dl></aside></div>' +
+    '<section class="section ruled"><h2>Pilot results</h2><div class="result-grid"><div>' +
+    '<h3>Accuracy across seed pairs</h3>' + summaryTable() +
+    '<p class="caption muted">Mean corruption accuracy weights all 35 corrupted conditions equally. ' +
+    'The pilot uses a short training budget and a subset of the official test set.</p>' +
+    '<div class="project-links"><a href="#benchmark">Explore the full benchmark</a></div></div>' +
+    '<figure class="study-figure"><h3>Accuracy by corruption severity</h3>' + legend() +
+    '<canvas id="overview-curve" class="benchmark-canvas overview-canvas" role="img" ' +
+    'aria-label="Baseline and augmented accuracy versus mean corruption severity"></canvas>' +
+    '<figcaption class="figure-caption">Accuracy averaged across training seeds and corruption types.</figcaption>' +
+    '</figure></div></section>';
+  const canvas = document.getElementById('overview-curve');
+  const metrics = await json('metrics.json');
+  if (main.chartToken !== token) return;
+  const draw = () => drawChart(canvas, metrics, 'all');
+  draw();
+  chartResize = new ResizeObserver(draw);
+  chartResize.observe(canvas);
 }
 
 function decode(path) {
@@ -150,25 +175,27 @@ function imageCard(caption, id) {
 function vision(cam) {
   main.innerHTML = pageTitle(cam ? 'Explainability Lab' : 'Interactive Vision Lab',
     'The models classify ten CIFAR-10 categories. Other images still receive one of those labels.') +
-    '<div class="panel controls"><div>' +
+    '<div class="lab-layout"><div class="panel controls" aria-label="Inference controls">' +
     field('source', 'Image source', option('sample', 'Official CIFAR-10 test sample') + option('upload', 'Upload an image')) +
     '<div id="sample-controls">' + field('sample', 'Test image', samples.map(s => option(s.test_id, s.truth + ' · #' + s.test_id)).join('')) + '</div>' +
-    '<div id="file-controls" class="field" hidden><label for="uploaded">JPEG, PNG, or WebP</label><input type="file" id="uploaded" accept="image/jpeg,image/png,image/webp"></div></div>' +
-    '<div>' + field('condition', 'Image condition', Object.keys(labels).map(key => option(key, labels[key])).join('')) +
+    '<div id="file-controls" class="field" hidden><label for="uploaded">JPEG, PNG, or WebP</label><input type="file" id="uploaded" accept="image/jpeg,image/png,image/webp"></div>' +
+    field('condition', 'Image condition', Object.keys(labels).map(key => option(key, labels[key])).join('')) +
     '<div class="field" id="severity-field"><label for="severity">Severity <output id="severity-value">3</output></label>' +
     '<input type="range" id="severity" min="1" max="5" value="3"></div>' +
-    '<div class="inline-control"><div class="field"><label for="corruption-seed">Corruption seed</label>' +
+    '<div class="seed-controls"><div class="field"><label for="corruption-seed">Corruption seed</label>' +
     '<input id="corruption-seed" type="number" min="0" max="4294967295" value="' + experiment.config.corruption_seed +
-    '"></div>' + field('training-seed', 'Training seed', experiment.config.seeds.map(seed => option(seed, seed)).join('')) + '</div></div></div>' +
-    '<div class="actions"><button class="primary" id="run">Run both models</button></div>' +
-    '<p class="muted" id="lab-note">Images are resized to 32 × 32 and processed on this device. ' +
-    'Browser corruption implementations depend on Canvas and use a browser-specific random stream. ' +
-    'Published benchmark metrics come from the OpenCV evaluation.</p>' +
-    '<p id="inference-status" role="status"></p><div class="grid-2 image-pair section">' +
+    '"></div>' + field('training-seed', 'Training seed', experiment.config.seeds.map(seed => option(seed, seed)).join('')) + '</div>' +
+    '<div class="actions"><button class="primary" id="run">Run both models</button></div></div>' +
+    '<section><div class="figure-band"><h2>Model inputs</h2><div class="grid-2 image-pair">' +
     imageCard('Clean input', 'clean-image') + imageCard('Corrupted input', 'changed-image') +
-    '</div><div class="section" id="predictions"></div>' +
+    '</div><p id="inference-status" role="status"></p></div></section></div>' +
+    '<p class="muted" id="lab-note">Images are resized to <span class="numeric">32 × 32</span> and processed on this device. ' +
+    'Browser corruptions use Canvas and a browser-specific random stream. ' +
+    'The benchmark uses the OpenCV evaluation.</p>' +
+    '<div class="section ruled" id="predictions"></div>' +
     (cam ? '<p class="notice section">Grad-CAM is a qualitative attribution for the predicted logit. ' +
       'It cannot establish causal reasoning or prediction correctness. The 4 × 4 maps are enlarged for display.</p>' : '');
+
   const byId = id => document.getElementById(id);
   const source = byId('source'), changedSelect = byId('condition'), severity = byId('severity');
   const button = byId('run'), status = byId('inference-status'), prediction = byId('predictions');
@@ -228,7 +255,7 @@ function vision(cam) {
             '" data-view="' + (j ? 'corrupted' : 'clean') + '" data-class="' + experiment.classes[best] +
             '" data-logits="' + escape(JSON.stringify(result.logits)) + '"><small>' +
             (j ? (kind === 'clean' ? 'Clean comparison' : labels[kind] + ' · severity ' + level) : 'Clean input') +
-            '</small><strong>' + experiment.classes[best] + ' · ' + percent(result.probs[best], 1) +
+            '</small><strong>' + experiment.classes[best] + ' <span class="numeric">' + percent(result.probs[best], 1) + '</span>' +
             '</strong><small>' + result.order.slice(1, 3).map(k => experiment.classes[k] + ' ' +
             percent(result.probs[k], 1)).join(' · ') + '</small>' +
             (cam ? imageCard('Predicted-class attribution', variant + '-cam-' + j) : '') + '</article>';
@@ -260,15 +287,15 @@ function drawChart(canvas, rows, kind) {
   canvas.height = height * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  const left = 54, right = width - 16, top = 21, bottom = height - 38;
+  const left = 48, right = width - 12, top = 17, bottom = height - 33;
   const x = level => left + level * (right - left) / 5;
   const y = value => bottom - value * (bottom - top);
-  ctx.font = '13px system-ui';
+  ctx.font = '12px "JetBrains Mono", monospace';
   for (let i = 0; i <= 5; i++) {
     const value = i / 5;
     ctx.beginPath(); ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value));
-    ctx.strokeStyle = '#344a5b'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#a8bbce';
+    ctx.strokeStyle = '#dde1e6'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#515d68';
     ctx.textAlign = 'right';
     ctx.fillText(percent(value, 0), left - 9, y(value) + 4);
     ctx.textAlign = 'center';
@@ -280,12 +307,21 @@ function drawChart(canvas, rows, kind) {
         (!severity || kind === 'all' || r.corruption === kind));
       return segment.reduce((sum, row) => sum + row.accuracy, 0) / segment.length;
     });
-    ctx.strokeStyle = ctx.fillStyle = tones[variant]; ctx.lineWidth = 3;
+    ctx.strokeStyle = ctx.fillStyle = tones[variant];
+    ctx.lineWidth = 2;
+    ctx.setLineDash(variant === 'baseline' ? [5, 4] : []);
     ctx.beginPath();
     values.forEach((value, i) => { if (i) ctx.lineTo(x(i), y(value)); else ctx.moveTo(x(i), y(value)); });
     ctx.stroke();
+    ctx.setLineDash([]);
     values.forEach((value, i) => {
-      ctx.beginPath(); ctx.arc(x(i), y(value), 4, 0, Math.PI * 2); ctx.fill();
+      if (variant === 'baseline') {
+        ctx.fillRect(x(i) - 3, y(value) - 3, 6, 6);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x(i), y(value), 3.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
     return values;
   });
@@ -294,22 +330,22 @@ function drawChart(canvas, rows, kind) {
 
 async function benchmark() {
   const token = {};
-  main.benchmarkToken = token;
+  main.chartToken = token;
   main.innerHTML = pageTitle('Robustness Benchmark', 'Measured on the same official CIFAR-10 test images for both models.');
   const [metrics, matrices, classMetrics, latency] = await Promise.all([
     json('metrics.json'), json('confusion_matrices.json'), json('per_class.json'), json('cpu_latency.json'),
   ]);
-  if (main.benchmarkToken !== token) return;
-  main.innerHTML += summaryCards() +
+  if (main.chartToken !== token) return;
+  main.innerHTML += '<div class="benchmark-summary">' + summaryTable() + '</div>' +
     '<section class="section panel"><h2>Accuracy by severity</h2><div class="inline-control">' +
     field('benchmark-kind', 'Corruption', option('all', 'Mean of all corruptions') +
       Object.keys(levels).map(kind => option(kind, labels[kind])).join('')) +
     field('benchmark-seed', 'Training run', option('all', 'Across seeds') +
       experiment.config.seeds.map(seed => option(seed, 'Seed ' + seed)).join('')) + '</div>' +
-    '<div class="legend"><strong class="baseline">● Baseline</strong><strong class="augmented">● Augmented</strong></div>' +
+    legend() +
     '<canvas id="accuracy" class="benchmark-canvas" role="img" aria-label="Accuracy versus corruption severity"></canvas>' +
     '<details class="details"><summary>View exact chart values</summary><div id="chart-data"></div></details></section>' +
-    '<section class="section"><h2>Condition metrics</h2><div id="metrics-table"></div><div class="actions">' +
+    '<section class="section ruled"><h2>Condition metrics</h2><div id="metrics-table"></div><div class="actions">' +
     download(data('metrics.csv'), 'Condition metrics CSV') + download(data('paired_deltas.csv'), 'Paired changes CSV') +
     '</div></section><section class="section panel"><h2>Confusion matrix and per-class performance</h2>' +
     '<div class="inline-control">' + field('matrix-variant', 'Model', variants.map(v => option(v, pretty[v])).join('')) +
@@ -348,7 +384,7 @@ async function benchmark() {
       row.corruption === kind && row.severity === Number(level);
     const matrix = matrices.find(matches).matrix;
     const maximum = Math.max(1, ...matrix.flat());
-    document.getElementById('matrix').innerHTML = '<div class="table-wrap"><table class="matrix"><thead><tr>' +
+    document.getElementById('matrix').innerHTML = '<div class="table-wrap" tabindex="0"><table class="matrix numeric"><thead><tr>' +
       '<th scope="col">True / Predicted</th>' + experiment.classes.map(c => '<th scope="col">' + c + '</th>').join('') +
       '</tr></thead><tbody>' + matrix.map((row, i) => '<tr><th scope="row">' + experiment.classes[i] +
       '</th>' + row.map(value => '<td style="--intensity:' + value / maximum + '">' + value + '</td>').join('') +
@@ -411,15 +447,15 @@ function report() {
   const cfg = experiment.config;
   const deltaClean = experiment.comparison.clean_accuracy_delta_pp;
   const deltaCorruption = experiment.comparison.mean_corruption_accuracy_delta_pp;
-  main.innerHTML = pageTitle('Research Report', 'Measured results, protocol and limitations.') + summaryCards() +
-    '<section class="section panel"><h2>Results</h2><p>Across ' + cfg.seeds.length +
+  main.innerHTML = pageTitle('Research Report', 'Measured results, protocol and limitations.') + summaryTable() +
+    '<section class="section ruled"><h2>Results</h2><p>Across ' + cfg.seeds.length +
     ' matched seed pairs, targeted augmentation changed mean corruption accuracy by <strong>' +
     pp(deltaCorruption) + '</strong> and clean accuracy by <strong>' + pp(deltaClean) +
     '</strong>, relative to the baseline.</p>' + table(['Seed', 'Model', 'Clean accuracy', 'Mean corruption accuracy',
       'Clean macro F1', 'Clean confidence', 'Corrupted confidence'], experiment.runs.map(r =>
       [r.seed, pretty[r.variant], percent(r.clean_accuracy), percent(r.mean_corruption_accuracy),
         percent(r.clean_macro_f1), percent(r.clean_mean_confidence), percent(r.mean_corrupted_confidence)])) +
-    '</section><section class="section panel"><h2>Methodology and limitations</h2><p>Both models use ' +
+    '</section><section class="section ruled"><h2>Methodology and limitations</h2><p>Both models use ' +
     'a CIFAR-adapted ResNet-18 with a ' + cfg.width + '-channel stem and train for ' + cfg.epochs +
     ' epochs. The validation set chooses the checkpoint. The official test subset is held out until evaluation.</p>' +
     '<p>This CPU pilot uses smaller training and test subsets and a narrower network than the full protocol. ' +
@@ -438,27 +474,33 @@ function reproducibility() {
     escape(JSON.stringify(cfg, null, 2)) + '</pre><div class="actions">' +
     download(data('summary.json'), 'Experiment manifest') + download(data('VisionRobust_Colab.ipynb'), 'Colab notebook') +
     download(data('VisionRobust-source.zip'), 'Source and checkpoints') +
+    link('https://github.com/Adnan-hamid-wani/VisionRobust', 'GitHub repository') +
     link('https://www.cs.toronto.edu/~kriz/cifar.html', 'Official CIFAR-10 dataset') + '</div></section>' +
     '<section class="section panel"><h2>Train and evaluate</h2><pre class="code">' +
     'python train.py --config configs/full.json --out runs/full --device cuda --amp --workers 2\n' +
     'python evaluate.py --config configs/full.json --run runs/full --device cuda\n' +
     'VISIONROBUST_RUN=runs/full streamlit run app.py</pre><div class="actions">' +
-    download(data('deployment.md'), 'Deployment instructions') + '</div></section>';
+    download(data('deployment.md'), 'Deployment instructions') + '</div></section>' +
+    '<section class="section ruled"><h2>Third-party licenses</h2><div class="project-links">' +
+    '<a href="ONNX-Runtime-LICENSE.txt">ONNX Runtime</a>' +
+    '<a href="fonts/inter-OFL.txt">Inter</a><a href="fonts/jetbrains-mono-OFL.txt">JetBrains Mono</a>' +
+    '</div></section>';
 }
 
 async function render() {
   const key = location.hash.slice(1);
   const page = Object.hasOwn(pageTitles, key) ? key : 'overview';
-  document.title = pageTitles[page] + ' · VisionRobust';
+  document.title = page === 'overview' ?
+    'VisionRobust | Robustness and Interpretability in Image Classification' : pageTitles[page] + ' | VisionRobust';
   nav.forEach(anchor => {
     if (anchor.hash === '#' + page) anchor.setAttribute('aria-current', 'page');
     else anchor.removeAttribute('aria-current');
   });
   if (chartResize) chartResize.disconnect();
   chartResize = null;
-  main.benchmarkToken = null;
+  main.chartToken = null;
   try {
-    if (page === 'overview') overview();
+    if (page === 'overview') await overview();
     else if (page === 'vision' || page === 'explain') vision(page === 'explain');
     else if (page === 'benchmark') await benchmark();
     else if (page === 'failures') await failures();
@@ -469,6 +511,12 @@ async function render() {
   }
 }
 
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView();
+});
+
 Promise.all([json('summary.json'), json('samples.json'), json('export_parity.json')])
   .then(([manifest, examples, info]) => {
     experiment = manifest;
@@ -476,7 +524,10 @@ Promise.all([json('summary.json'), json('samples.json'), json('export_parity.jso
     parity = info;
     document.getElementById('stage').textContent = experiment.status === 'preliminary' ?
       'Preliminary CPU pilot' : 'Completed protocol';
-    window.addEventListener('hashchange', render);
+    window.addEventListener('hashchange', () => {
+      window.scrollTo(0, 0);
+      render();
+    });
     return render();
   })
   .catch(error => {

@@ -1,5 +1,8 @@
 # VisionRobust
 
+**Robustness and Interpretability in Image Classification**
+Adnan Hamid Wani
+
 VisionRobust is a research workbench for comparing how paired CIFAR-10 ResNet-18 classifiers respond to image degradation. It includes a Streamlit dashboard, a static ONNX Runtime Web deployment, reproducible training and evaluation scripts, four fully trained pilot checkpoints, measured results, and a GPU Colab notebook for the full protocol.
 
 The shipped experiment is a **preliminary CPU pilot** using two paired training seeds, 6,000 training images, 1,000 validation images and 400 official test images per condition. Each model uses a width-16 CIFAR ResNet-18 and trains for six epochs. The full protocol expands to width 64, 80 epochs, three seeds and the entire official test set. Full-protocol results are pending.

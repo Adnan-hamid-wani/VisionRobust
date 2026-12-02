@@ -38,3 +38,17 @@ python -m http.server 8502 --directory dist
 When working from a source archive, replace the `git archive` line by copying that archive into `dist/data/VisionRobust-source.zip`. Start with a fresh `dist` directory if replacing an earlier export. To publish, serve the entire `dist` directory over HTTPS from a static host. Use a host that serves JavaScript modules and WebAssembly, with `.mjs` as JavaScript and `.wasm` as `application/wasm`. No cross-origin isolation is needed because the app uses one WASM thread. The bundled npm files are from ONNX Runtime Web 1.23.2 and the license and notices are shipped alongside them. The browser downloads model weights on demand and performs all upload processing and inference locally.
 
 To verify predictions, select the first bundled image and compare the clean prediction for each seed to `dist/data/export_parity.json`. That file records logits checked against the PyTorch checkpoints. Confirm that switching the input causes freshly computed model output and that all four overlays are generated in the Explainability Lab. The static application uses browser-native corruptions. Use Streamlit to reproduce the OpenCV inputs interactively.
+
+### GitHub Pages
+
+Publish the contents of `dist` at the root of a dedicated `gh-pages` branch, including `.nojekyll`. In **Settings → Pages**, select **Deploy from a branch**, then **gh-pages** and **/(root)**. The site uses relative paths for assets and inference, including when served from a repository subpath. Stamp the destination into the canonical and social tags before publishing, for example:
+
+```bash
+python prepare_web.py --out dist --site-url https://OWNER.github.io/REPOSITORY/
+```
+
+`prepare_web.py` updates the interface, documentation links, and metadata of an existing export. It leaves the ONNX weights and measured benchmark artifacts intact. Pass the same `--site-url` to `export_web.py` when creating a fresh export.
+
+### Vercel
+
+A Vercel account can deploy the same static export. From an authenticated Vercel CLI session, run `vercel --prod` from the `dist` directory, or import the repository’s generated `gh-pages` branch. Use the **Other** framework preset with no build command and the repository root as the output directory. Use the project’s production URL in `--site-url`, including the trailing slash. Test the production URL while signed out and keep Deployment Protection disabled for the public site. ONNX inference uses WebAssembly in the browser, so no Vercel Functions or server-side PyTorch are required.
