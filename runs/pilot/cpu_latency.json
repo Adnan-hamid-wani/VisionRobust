@@ -1,0 +1,58 @@
+[
+  {
+    "seed": 42,
+    "variant": "baseline",
+    "median_ms": 1.932579,
+    "p95_ms": 3.0381323499999984,
+    "mean_ms": 2.2880559699999994,
+    "measurements": 100,
+    "warmup_calls": 20,
+    "threads": 2,
+    "batch_size": 1,
+    "scope": "forward pass only",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": "AMD EPYC 9V74 80-Core Processor"
+  },
+  {
+    "seed": 42,
+    "variant": "augmented",
+    "median_ms": 1.25232,
+    "p95_ms": 1.887147,
+    "mean_ms": 1.3586063399999997,
+    "measurements": 100,
+    "warmup_calls": 20,
+    "threads": 2,
+    "batch_size": 1,
+    "scope": "forward pass only",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": "AMD EPYC 9V74 80-Core Processor"
+  },
+  {
+    "seed": 43,
+    "variant": "baseline",
+    "median_ms": 1.4316495,
+    "p95_ms": 2.2746522999999996,
+    "mean_ms": 1.5759673500000002,
+    "measurements": 100,
+    "warmup_calls": 20,
+    "threads": 2,
+    "batch_size": 1,
+    "scope": "forward pass only",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": "AMD EPYC 9V74 80-Core Processor"
+  },
+  {
+    "seed": 43,
+    "variant": "augmented",
+    "median_ms": 1.3740295,
+    "p95_ms": 2.4250262,
+    "mean_ms": 1.5185407700000002,
+    "measurements": 100,
+    "warmup_calls": 20,
+    "threads": 2,
+    "batch_size": 1,
+    "scope": "forward pass only",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": "AMD EPYC 9V74 80-Core Processor"
+  }
+]

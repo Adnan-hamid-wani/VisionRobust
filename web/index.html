@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore paired CIFAR-10 robustness experiments and run two trained ResNet-18 models in your browser.">
+  <meta name="theme-color" content="#101822">
+  <title>VisionRobust · CIFAR-10 Research Workbench</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="ort.wasm.min.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="shell brandbar">
+    <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true">◈</span> VisionRobust</a>
+    <span class="tag" id="stage" aria-live="polite">Loading experiment</span>
+  </div></header>
+  <div class="nav-wrap"><nav class="shell nav" aria-label="Workbench">
+    <a href="#overview">Overview</a><a href="#vision">Interactive Vision Lab</a>
+    <a href="#benchmark">Robustness Benchmark</a><a href="#explain">Explainability Lab</a>
+    <a href="#failures">Failure Analysis</a><a href="#report">Research Report</a>
+    <a href="#reproducibility">Reproducibility</a>
+  </nav></div>
+  <main id="main" class="shell" aria-live="polite"><p class="notice">Loading experiment artifacts…</p></main>
+  <footer class="shell footer"><a class="brand" href="#overview">◈ VisionRobust</a>
+    <span>CIFAR-10 · ResNet-18 · Grad-CAM</span></footer>
+</body>
+</html>

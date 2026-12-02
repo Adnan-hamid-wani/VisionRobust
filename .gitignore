@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/
+runs/*
+!runs/pilot/
+dist/
+*.zip
+.DS_Store
+work/

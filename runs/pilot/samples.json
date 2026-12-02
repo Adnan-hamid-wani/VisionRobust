@@ -1,0 +1,122 @@
+[
+  {
+    "test_id": 52,
+    "truth": "airplane"
+  },
+  {
+    "test_id": 237,
+    "truth": "airplane"
+  },
+  {
+    "test_id": 338,
+    "truth": "airplane"
+  },
+  {
+    "test_id": 9,
+    "truth": "automobile"
+  },
+  {
+    "test_id": 82,
+    "truth": "automobile"
+  },
+  {
+    "test_id": 283,
+    "truth": "automobile"
+  },
+  {
+    "test_id": 84,
+    "truth": "bird"
+  },
+  {
+    "test_id": 270,
+    "truth": "bird"
+  },
+  {
+    "test_id": 436,
+    "truth": "bird"
+  },
+  {
+    "test_id": 127,
+    "truth": "cat"
+  },
+  {
+    "test_id": 641,
+    "truth": "cat"
+  },
+  {
+    "test_id": 957,
+    "truth": "cat"
+  },
+  {
+    "test_id": 94,
+    "truth": "deer"
+  },
+  {
+    "test_id": 1145,
+    "truth": "deer"
+  },
+  {
+    "test_id": 1393,
+    "truth": "deer"
+  },
+  {
+    "test_id": 16,
+    "truth": "dog"
+  },
+  {
+    "test_id": 431,
+    "truth": "dog"
+  },
+  {
+    "test_id": 834,
+    "truth": "dog"
+  },
+  {
+    "test_id": 152,
+    "truth": "frog"
+  },
+  {
+    "test_id": 186,
+    "truth": "frog"
+  },
+  {
+    "test_id": 535,
+    "truth": "frog"
+  },
+  {
+    "test_id": 56,
+    "truth": "horse"
+  },
+  {
+    "test_id": 812,
+    "truth": "horse"
+  },
+  {
+    "test_id": 1037,
+    "truth": "horse"
+  },
+  {
+    "test_id": 55,
+    "truth": "ship"
+  },
+  {
+    "test_id": 552,
+    "truth": "ship"
+  },
+  {
+    "test_id": 823,
+    "truth": "ship"
+  },
+  {
+    "test_id": 28,
+    "truth": "truck"
+  },
+  {
+    "test_id": 133,
+    "truth": "truck"
+  },
+  {
+    "test_id": 151,
+    "truth": "truck"
+  }
+]

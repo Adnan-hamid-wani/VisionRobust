@@ -1,0 +1,8 @@
+{
+  "stage": "full", "width": 64, "epochs": 80, "batch_size": 128,
+  "learning_rate": 0.1, "momentum": 0.9, "weight_decay": 0.0005,
+  "validation_size": 5000, "train_limit": null, "test_limit": null,
+  "split_seed": 2026, "sample_seed": 139, "corruption_seed": 1701,
+  "augmentation_probability": 0.60, "augmentation_max_severity": 3,
+  "seeds": [42, 43, 44]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "seed": 42,
+    "variant": "baseline",
+    "clean_accuracy": 0.57,
+    "mean_corruption_accuracy": 0.4336428571428571,
+    "corruption_change_pp": -13.635714285714284,
+    "relative_corruption_change_pct": -23.92230576441103,
+    "clean_macro_precision": 0.5678539446517276,
+    "clean_macro_recall": 0.5700000000000001,
+    "clean_macro_f1": 0.5663706928203938,
+    "clean_mean_confidence": 0.5622354745864868,
+    "mean_corrupted_confidence": 0.5250584432056972,
+    "cpu_median_ms": 1.932579
+  },
+  {
+    "seed": 42,
+    "variant": "augmented",
+    "clean_accuracy": 0.5575,
+    "mean_corruption_accuracy": 0.4774285714285715,
+    "corruption_change_pp": -8.007142857142851,
+    "relative_corruption_change_pct": -14.362588084561168,
+    "clean_macro_precision": 0.560081097646714,
+    "clean_macro_recall": 0.5575,
+    "clean_macro_f1": 0.5485974762376357,
+    "clean_mean_confidence": 0.5246472358703613,
+    "mean_corrupted_confidence": 0.48671860694885255,
+    "cpu_median_ms": 1.25232
+  },
+  {
+    "seed": 43,
+    "variant": "baseline",
+    "clean_accuracy": 0.5775,
+    "mean_corruption_accuracy": 0.44892857142857145,
+    "corruption_change_pp": -12.857142857142856,
+    "relative_corruption_change_pct": -22.263450834879404,
+    "clean_macro_precision": 0.5844678459883285,
+    "clean_macro_recall": 0.5774999999999999,
+    "clean_macro_f1": 0.5751316421565369,
+    "clean_mean_confidence": 0.5591903924942017,
+    "mean_corrupted_confidence": 0.5234292030334473,
+    "cpu_median_ms": 1.4316495
+  },
+  {
+    "seed": 43,
+    "variant": "augmented",
+    "clean_accuracy": 0.5625,
+    "mean_corruption_accuracy": 0.4743571428571429,
+    "corruption_change_pp": -8.814285714285708,
+    "relative_corruption_change_pct": -15.669841269841259,
+    "clean_macro_precision": 0.5549729641869293,
+    "clean_macro_recall": 0.5625,
+    "clean_macro_f1": 0.5538052552515789,
+    "clean_mean_confidence": 0.5131140351295471,
+    "mean_corrupted_confidence": 0.4759757152625493,
+    "cpu_median_ms": 1.3740295
+  }
+]

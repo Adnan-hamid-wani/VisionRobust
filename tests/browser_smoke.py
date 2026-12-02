@@ -1,0 +1,101 @@
+"""Exercise the built application with Playwright, locally or at a deployed URL."""
+
+import argparse
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check(page, url, examples):
+    response = page.goto(url, wait_until="domcontentloaded")
+    assert response is not None and response.ok
+    expect(page.get_by_role("heading", name="What changes when the image degrades?")).to_be_visible()
+    expect(page.get_by_text("Preliminary CPU pilot", exact=True)).to_be_visible()
+    page.get_by_role("link", name="Interactive Vision Lab").click()
+    status = page.locator("#inference-status")
+    expect(status).to_contain_text("Inference complete", timeout=30_000)
+    parity = page.evaluate("fetch('data/export_parity.json').then(r => r.json())")
+    clean_logits = []
+    for seed in (42, 43):
+        if seed != 42:
+            page.get_by_label("Training seed").select_option(str(seed))
+            page.get_by_role("button", name="Run both models").click()
+        expect(status).to_contain_text(f"Inference complete · seed {seed}", timeout=30_000)
+        for variant in ("baseline", "augmented"):
+            node = page.locator(f'[data-variant="{variant}"][data-view="clean"]')
+            reference = parity["models"][f"{variant}-{seed}"]
+            expect(node).to_have_attribute("data-class", reference["class"])
+            values = json.loads(node.get_attribute("data-logits"))
+            assert max(abs(a - b) for a, b in zip(values, reference["logits"], strict=True)) < 0.0001
+            clean_logits.append(values)
+    for corruption in ("blur", "motion", "rotation", "brightness", "contrast", "jpeg", "noise"):
+        page.get_by_label("Image condition").select_option(corruption)
+        page.get_by_role("button", name="Run both models").click()
+        expect(status).to_contain_text("Inference complete", timeout=30_000)
+        curr = page.locator('[data-variant="augmented"][data-view="corrupted"]')
+        assert json.loads(curr.get_attribute("data-logits")) != clean_logits[-1]
+    page.get_by_label("Image source").select_option("upload")
+    path = next(p for p in examples.glob("*.png") if p.stem.isdigit()
+                and int(p.stem) != parity["test_id"])
+    page.get_by_label("JPEG, PNG, or WebP").set_input_files(path)
+    expect(status).to_contain_text("Inference complete", timeout=30_000)
+    assert "ground truth" not in status.inner_text()
+    new_logits = page.locator('[data-variant="augmented"][data-view="clean"]').get_attribute("data-logits")
+    assert json.loads(new_logits) != clean_logits[-1]
+    page.get_by_role("link", name="Explainability Lab").click()
+    expect(status).to_contain_text("Inference complete", timeout=30_000)
+    expect(page.get_by_role("heading", name="Grad-CAM overlays")).to_be_visible()
+    assert page.locator('canvas[id*="-cam-"]').count() == 4
+    for image in page.locator('canvas[id*="-cam-"]').all():
+        assert image.evaluate("c => c.getContext('2d').getImageData(0,0,1,1).data[3]") == 255
+    page.get_by_role("link", name="Robustness Benchmark").click()
+    expect(page.get_by_role("heading", name="Per-class performance", exact=False)).to_be_visible()
+    page.get_by_label("Corruption", exact=True).select_option("blur")
+    page.get_by_label("Training run").select_option("43")
+    expect(page.locator("#metrics-table tbody tr")).to_have_count(12)
+    page.get_by_role("link", name="Failure Analysis").click()
+    for outcome in ("augmentation helps", "augmentation hurts"):
+        page.get_by_label("Outcome").select_option(outcome)
+        expect(page.get_by_role("heading", name="Ground truth", exact=False)).to_be_visible()
+    page.get_by_role("link", name="Research Report").click()
+    expect(page.get_by_role("heading", name="Results", exact=True)).to_be_visible()
+    page.get_by_role("link", name="Reproducibility").click()
+    expect(page.get_by_role("link", name="Source and checkpoints")).to_be_visible()
+    assert page.evaluate("fetch('data/VisionRobust-source.zip', {method: 'HEAD'}).then(r => r.ok)")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.get_by_role("link", name="Overview").click()
+    expect(page.get_by_role("heading", name="What changes when the image degrades?")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist", type=Path, default=Path("dist"))
+    parser.add_argument("--url", help="Check a deployed app rather than package routes")
+    parser.add_argument("--browser", default="/usr/bin/chromium")
+    args = parser.parse_args()
+    url = args.url.rstrip("/") + "/" if args.url else "http://visionrobust.test/"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.browser)
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        if not args.url:
+            def serve(route):
+                resource = unquote(urlsplit(route.request.url).path).lstrip("/") or "index.html"
+                asset = args.dist / resource
+                if not asset.is_file():
+                    route.fulfill(status=404)
+                else:
+                    mime = mimetypes.guess_type(asset)[0] or "application/octet-stream"
+                    route.fulfill(path=asset, content_type=mime)
+            page.route(url + "**", serve)
+        check(page, url, args.dist / "data" / "examples")
+        browser.close()
+    print("Browser smoke passed: ONNX parity, seven corruptions, upload, four attribution maps, "
+          "benchmark, failure cases, research report and mobile layout.")
+
+
+if __name__ == "__main__":
+    main()
