@@ -1,7 +1,10 @@
 import {degrade, labels, levels, pixels, surface} from './corruptions.js';
 
 const main = document.querySelector('#main');
-const nav = [...document.querySelectorAll('.nav a')];
+const projectNav = document.querySelector('#project-nav');
+const nav = [...projectNav.querySelectorAll('a')];
+const navToggle = document.querySelector('.nav-toggle');
+const compactNavigation = matchMedia('(max-width: 56rem)');
 const variants = ['baseline', 'augmented'];
 const pretty = {baseline: 'Baseline', augmented: 'Augmented'};
 const pageTitles = {
@@ -515,6 +518,26 @@ async function render() {
     main.innerHTML = '<p class="notice error">' + escape(error.message) + '</p>';
   }
 }
+
+function setNavOpen(open) {
+  if (!open && projectNav.contains(document.activeElement)) navToggle.focus();
+  navToggle.setAttribute('aria-expanded', String(open));
+  projectNav.hidden = !open;
+}
+
+navToggle.hidden = false;
+setNavOpen(!compactNavigation.matches);
+compactNavigation.addEventListener('change', event => setNavOpen(!event.matches));
+navToggle.addEventListener('click', () => setNavOpen(projectNav.hidden));
+projectNav.addEventListener('click', event => {
+  if (compactNavigation.matches && event.target.closest('a')) setNavOpen(false);
+});
+document.querySelector('.masthead').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !projectNav.hidden) {
+    setNavOpen(false);
+    navToggle.focus();
+  }
+});
 
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
