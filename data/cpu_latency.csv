@@ -1,0 +1,5 @@
+seed,variant,median_ms,p95_ms,mean_ms,measurements,warmup_calls,threads,batch_size,scope,platform,processor
+42,baseline,1.932579,3.0381323499999984,2.2880559699999994,100,20,2,1,forward pass only,Linux-6.18.64-x86_64-with-glibc2.41,AMD EPYC 9V74 80-Core Processor
+42,augmented,1.25232,1.887147,1.3586063399999997,100,20,2,1,forward pass only,Linux-6.18.64-x86_64-with-glibc2.41,AMD EPYC 9V74 80-Core Processor
+43,baseline,1.4316495,2.2746522999999996,1.5759673500000002,100,20,2,1,forward pass only,Linux-6.18.64-x86_64-with-glibc2.41,AMD EPYC 9V74 80-Core Processor
+43,augmented,1.3740295,2.4250262,1.5185407700000002,100,20,2,1,forward pass only,Linux-6.18.64-x86_64-with-glibc2.41,AMD EPYC 9V74 80-Core Processor
