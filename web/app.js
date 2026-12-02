@@ -4,7 +4,6 @@ const main = document.querySelector('#main');
 const nav = [...document.querySelectorAll('.nav a')];
 const variants = ['baseline', 'augmented'];
 const pretty = {baseline: 'Baseline', augmented: 'Augmented'};
-const tones = {baseline: '#586878', augmented: '#274d78'};
 const pageTitles = {
   overview: 'Overview', vision: 'Interactive Vision Lab', benchmark: 'Robustness Benchmark',
   explain: 'Explainability Lab', failures: 'Failure Analysis', report: 'Research Report',
@@ -67,23 +66,25 @@ async function overview() {
   const config = experiment.config;
   const spec = (label, value) => '<div><dt>' + label + '</dt><dd class="numeric">' +
     escape(value) + '</dd></div>';
-  main.innerHTML = '<div class="project-heading">' +
+  main.innerHTML = '<header class="project-heading"><div>' +
     '<h1>Robustness and Interpretability in Image Classification</h1>' +
-    '<p class="byline">Adnan Hamid Wani</p></div>' +
+    '<p class="byline">Adnan Hamid Wani</p><div class="project-links hero-links">' +
+    '<a class="btn hero-action" href="#vision">Run image inference</a>' +
+    '<a class="btn" href="#report">Read the research report</a></div></div>' +
+    '<div class="optical-chamber" aria-hidden="true"><div class="optical-lens"></div></div></header>' +
     '<div class="overview-grid"><section class="abstract"><h2>Abstract</h2>' +
     '<p>How much accuracy does a classifier lose when its input degrades, and how much can ' +
     'targeted training augmentation recover? This study compares matched ResNet-18 models on ' +
     'CIFAR-10 across seven corruption types and five severity levels.</p>' +
     '<p>The workbench pairs the held-out benchmark with browser-based inference and Grad-CAM for ' +
-    'examining clean and degraded predictions.</p><div class="project-links">' +
-    '<a href="#vision">Run image inference</a><a href="#report">Read the research report</a>' +
-    '</div></section><aside class="experiment-spec"><h2>Experimental setup</h2><dl>' +
+    'examining clean and degraded predictions.</p>' +
+    '</section><aside class="experiment-spec"><h2>Experimental setup</h2><dl>' +
     spec('Dataset', 'CIFAR-10') + spec('Architecture', 'ResNet-18 · width ' + config.width) +
     spec('Held-out images per condition', comma(experiment.test_samples)) +
     spec('Evaluation conditions', experiment.conditions) +
     spec('Paired training seeds', config.seeds.join(', ')) +
     '</dl></aside></div>' +
-    '<section class="section ruled"><h2>Pilot results</h2><div class="result-grid"><div>' +
+    '<section class="section pilot-results"><h2>Pilot results</h2><div class="result-grid"><div>' +
     '<h3>Accuracy across seed pairs</h3>' + summaryTable() +
     '<p class="caption muted">Mean corruption accuracy weights all 35 corrupted conditions equally. ' +
     'The pilot uses a short training budget and a subset of the official test set.</p>' +
@@ -290,12 +291,16 @@ function drawChart(canvas, rows, kind) {
   const left = 48, right = width - 12, top = 17, bottom = height - 33;
   const x = level => left + level * (right - left) / 5;
   const y = value => bottom - value * (bottom - top);
+  const style = getComputedStyle(canvas);
+  const color = name => style.getPropertyValue(name).trim();
+  const chartGrid = color('--line');
+  const chartText = color('--muted');
   ctx.font = '12px "JetBrains Mono", monospace';
   for (let i = 0; i <= 5; i++) {
     const value = i / 5;
     ctx.beginPath(); ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value));
-    ctx.strokeStyle = '#dde1e6'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#515d68';
+    ctx.strokeStyle = chartGrid; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = chartText;
     ctx.textAlign = 'right';
     ctx.fillText(percent(value, 0), left - 9, y(value) + 4);
     ctx.textAlign = 'center';
@@ -307,7 +312,7 @@ function drawChart(canvas, rows, kind) {
         (!severity || kind === 'all' || r.corruption === kind));
       return segment.reduce((sum, row) => sum + row.accuracy, 0) / segment.length;
     });
-    ctx.strokeStyle = ctx.fillStyle = tones[variant];
+    ctx.strokeStyle = ctx.fillStyle = color('--' + variant);
     ctx.lineWidth = 2;
     ctx.setLineDash(variant === 'baseline' ? [5, 4] : []);
     ctx.beginPath();
